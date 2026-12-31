@@ -1,44 +1,17 @@
-// New Year popup: shows once per visit, fireworks, and "Auld Lang Syne" when opened
+// New Year popup: shows once per visit, fireworks, and the song when opened
 (() => {
   const box = document.getElementById('newyear');
   if (!box || !box.showModal) return;
   try { if (sessionStorage.getItem('ny2027')) return; sessionStorage.setItem('ny2027', '1'); } catch {}
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, page = document.documentElement;
-  const letter = document.getElementById('nyLetter'), sound = document.getElementById('nySound');
+  const letter = document.getElementById('nyLetter'), song = document.getElementById('nySong');
 
-  // ── Music, made in the browser so there is no file to download ──
-  let ctx, out;
-  const NOTES = { C4: 261.63, D4: 293.66, F4: 349.23, G4: 392, A4: 440, C5: 523.25, D5: 587.33 };
-  const TUNE = 'C4 1,F4 1.5,F4 .5,F4 1,A4 1,G4 1.5,F4 .5,G4 1,A4 1,F4 1.5,F4 .5,A4 1,C5 1,D5 3,D5 1,C5 1.5,A4 .5,A4 1,F4 1,G4 1.5,F4 .5,G4 1,A4 1,F4 1.5,D4 .5,D4 1,C4 1,F4 3';
-  const CHORDS = [[87.31, 174.61, 220], [130.81, 164.81, 196], [87.31, 174.61, 220], [116.54, 174.61, 233.08], [87.31, 174.61, 220], [130.81, 164.81, 196], [116.54, 174.61, 233.08], [87.31, 174.61, 220]];
-  const tone = (f, t, len, vol, type) => {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.05);
-  };
-  const boom = (t) => { // a rocket whistles up, then bursts
-    const o = ctx.createOscillator(), w = ctx.createGain(); o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1700, t + 0.6);
-    w.gain.setValueAtTime(0.0001, t); w.gain.linearRampToValueAtTime(0.05, t + 0.3); w.gain.linearRampToValueAtTime(0.0001, t + 0.62); o.connect(w).connect(out); o.start(t); o.stop(t + 0.65);
-    const len = 1.3, b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) { const x = i / d.length; d[i] = (Math.random() * 2 - 1) * (Math.exp(-x * 9) + (Math.random() > 0.996 ? 1.2 * (1 - x) : 0)); }
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 1100; g.gain.value = 0.55; s.connect(f).connect(g).connect(out); s.start(t + 0.62);
-  };
-  const stop = () => {
-    if (!ctx) return; const c = ctx; ctx = null;
-    out.gain.setTargetAtTime(0, c.currentTime, 0.12); setTimeout(() => c.close(), 700);
-    sound.textContent = 'Play music';
-  };
+  // ── The song plays in YouTube's official player, which loads only after the tap ──
   const play = () => {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { sound.hidden = true; return; }
-    ctx = new AC(); ctx.resume(); const mine = ctx;
-    out = ctx.createGain(); out.gain.value = 0.75; const lim = ctx.createDynamicsCompressor(); out.connect(lim).connect(ctx.destination);
-    const beat = 0.5, t0 = ctx.currentTime + 1.1; let at = t0;
-    boom(ctx.currentTime + 0.02);
-    TUNE.split(',').forEach((x) => { const [n, l] = x.split(' '), f = NOTES[n]; tone(f, at, l * beat + 1.1, 0.3, 'triangle'); tone(f * 2, at, l * beat + 0.8, 0.1, 'sine'); tone(f * 4, at, 0.35, 0.035, 'sine'); at += l * beat; });
-    CHORDS.forEach((c, i) => c.forEach((f, j) => { const t = t0 + beat * (1 + i * 4); tone(f, t + j * 0.03, 1.9, 0.13, 'triangle'); if (j) tone(f, t + beat * 2, 1, 0.08, 'triangle'); }));
-    [at - 0.9, at - 0.1, at + 0.5].forEach(boom);
-    sound.textContent = 'Turn music off';
-    setTimeout(() => { if (ctx === mine) stop(); }, (at - ctx.currentTime + 3) * 1000);
+    const f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + song.dataset.video + '?autoplay=1&playsinline=1&rel=0';
+    f.title = song.dataset.title; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    song.append(f);
   };
 
   // ── Fireworks ──
@@ -64,9 +37,8 @@
     play();
     if (!calm) for (let i = 0; i < 5; i++) setTimeout(burst, 600 + i * 170);
   });
-  sound.addEventListener('click', () => (ctx ? stop() : play()));
   box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-ny-close]')) box.close(); });
-  box.addEventListener('close', () => { stop(); cancelAnimationFrame(raf); removeEventListener('resize', fit); page.style.overflow = ''; });
+  box.addEventListener('close', () => { song.replaceChildren(); cancelAnimationFrame(raf); removeEventListener('resize', fit); page.style.overflow = ''; });
 
   page.style.overflow = 'hidden'; box.showModal();
   if (!calm) { fit(); addEventListener('resize', fit); raf = requestAnimationFrame(draw); }

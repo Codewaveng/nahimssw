@@ -10,7 +10,7 @@
       <p class="ny-year" id="nyTitle" aria-label="Happy New Year 2027"><span>2</span><span>0</span><span>2</span><span>7</span></p>
       <p class="ny-from">The Office of the President has a message for you.</p>
       <button type="button" class="ny-open" id="nyOpen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9 6 9-6M3 9v11h18V9l-9-6z"/></svg>Open the message</button>
-      <p class="ny-note">Plays music</p>
+      <p class="ny-note">Plays "Man of the Year" by Seyi Vibez</p>
     </div>
 
     <div class="ny-letter" id="nyLetter" tabindex="-1" hidden>
@@ -24,7 +24,9 @@
         <% if (newYear.image) { %><img src="<%= newYear.image %>" alt="" width="68" height="68" loading="lazy" onerror="this.remove()"><% } %>
         <p><% if (newYear.name) { %><b><%= nice(newYear.name) %></b><br>President, NAHIMS SW<% } else { %><b>Office of the President, NAHIMS SW</b><% } %></p>
       </div>
-      <div class="ny-acts"><button type="button" class="btn" data-ny-close>Thank you, same to you</button><button type="button" class="btn quiet" id="nySound">Turn music off</button></div>
+      <div class="ny-song" id="nySong" data-video="mpq-c1MAcu4" data-title="Man of the Year by Seyi Vibez, official audio"></div>
+      <p class="ny-tip">Tap the song to pause it, or to start it if it is quiet.</p>
+      <div class="ny-acts"><button type="button" class="btn" data-ny-close>Thank you, same to you</button></div>
     </div>
   </div>
 </dialog>
