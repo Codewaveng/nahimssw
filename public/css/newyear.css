@@ -19,9 +19,7 @@
 .ny-letter .ny-office { display:flex; align-items:center; gap:11px; margin:0; padding-right:52px; font-size:15px; line-height:1.3; color:var(--ink-2); } .ny-office img { width:40px; height:40px; object-fit:contain; } .ny-office b { color:var(--ink); }
 .ny-letter h2 { font-size:30px; color:var(--green); margin-top:22px; }
 .ny-sign { display:flex; align-items:center; gap:14px; margin-top:12px; } .ny-sign img { flex:none; width:68px; height:68px; border-radius:50%; object-fit:cover; object-position:center 15%; box-shadow:0 0 0 3px var(--orange); } .ny-letter .ny-sign p { margin:0; line-height:1.4; }
-.ny-song { margin-top:20px; aspect-ratio:16/9; min-height:200px; width:100%; border-radius:14px; overflow:hidden; background:#0b1a11; } .ny-song iframe { display:block; width:100%; height:100%; border:0; }
-.ny-letter .ny-tip { margin-top:8px; font-size:14.5px; color:var(--ink-2); }
-.ny-acts { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; } .ny-acts .btn { flex:1 1 165px; padding:0 16px; white-space:nowrap; }
+.ny-acts { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; } .ny-acts .btn { flex:1 1 165px; padding:0 16px; white-space:nowrap; }
 @keyframes ny-in { from { opacity:0; } }
 @keyframes ny-up { from { opacity:0; transform:translateY(26px) scale(.97); } }
 @keyframes ny-pop { from { opacity:0; transform:translateY(44px) rotate(-12deg) scale(.6); } }
