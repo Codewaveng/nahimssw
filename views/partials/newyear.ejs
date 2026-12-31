@@ -1,0 +1,27 @@
+<link rel="stylesheet" href="/css/newyear.css">
+<dialog class="ny" id="newyear" aria-labelledby="nyTitle">
+  <canvas class="ny-sky" aria-hidden="true"></canvas>
+  <div class="ny-card">
+    <button type="button" class="ny-x" data-ny-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+    <div class="ny-front">
+      <img class="ny-seal" src="/logo.png" alt="" width="84" height="84">
+      <p class="ny-hi">Happy New Year</p>
+      <p class="ny-year" id="nyTitle" aria-label="Happy New Year 2027"><span>2</span><span>0</span><span>2</span><span>7</span></p>
+      <p class="ny-from">The Office of the President has a message for you.</p>
+      <button type="button" class="ny-open" id="nyOpen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9 6 9-6M3 9v11h18V9l-9-6z"/></svg>Open the message</button>
+      <p class="ny-note">Plays music</p>
+    </div>
+
+    <div class="ny-letter" id="nyLetter" tabindex="-1" hidden>
+      <p class="ny-office"><img src="/logo.png" alt="" width="40" height="40"><span>Office of the President<br><b>NAHIMS SW</b></span></p>
+      <h2>Happy New Year, 2027</h2>
+      <p>Dear members,</p>
+      <p>Thank you for standing with NAHIMS SW through 2026. You studied, you showed up, and you kept your chapters going.</p>
+      <p>We wish you good health, good results and open doors in 2027. May this be the year your hard work pays off. Let us keep building this association together.</p>
+      <p class="ny-sign">With best wishes,<br><b>Office of the President, NAHIMS SW</b></p>
+      <div class="ny-acts"><button type="button" class="btn" data-ny-close>Thank you, same to you</button><button type="button" class="btn quiet" id="nySound">Turn music off</button></div>
+    </div>
+  </div>
+</dialog>
+<script src="/js/newyear.js"></script>

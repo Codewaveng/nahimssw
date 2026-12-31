@@ -99,6 +99,8 @@ app.use(async (req, res, next) => {
     const defaults = { stats: {}, announcements: [], popup: {}, social: {} };
     res.locals.site = site ? { ...defaults, ...site } : defaults;
     res.locals.isAdmin = !!(req.session && req.session.admin);
+    // New Year popup: runs until the end of 14 January 2027, Nigerian time
+    res.locals.newYear = Date.now() < Date.parse('2027-01-15T00:00:00+01:00');
     next();
   } catch (err) { next(err); }
 });
