@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('change', async () => {
       const file = input.files[0];
       if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024) return;
-      const button = input.form && input.form.querySelector('button');
+      const button = input.form && [...input.form.elements].find(el => el.type === 'submit');
       if (button) button.disabled = true;
       try {
         const bmp = await createImageBitmap(file);

@@ -8,6 +8,12 @@
   <a href="/" target="_blank" class="btn btn-green btn-sm"><i data-feather="external-link"></i> View Site</a>
 </div>
 
+<div class="quick">
+  <a href="/admin/chapters"><i data-feather="check-circle"></i> Mark dues paid</a>
+  <a href="/admin/senate"><i data-feather="user-check"></i> Add a senator</a>
+  <a href="/admin/executives"><i data-feather="users"></i> Executives</a>
+</div>
+
 <div class="admin-stat-cards">
   <div class="admin-stat">
     <div class="admin-stat-num"><%= db.chapters.length %></div>
@@ -26,8 +32,8 @@
     <div class="admin-stat-label"><i data-feather="check-circle" style="display:inline;width:13px;height:13px;color:var(--green);"></i> Dues Paid</div>
   </div>
   <div class="admin-stat">
-    <div class="admin-stat-num" style="color:#dc2626;"><%= db.chapters.filter(c=>c.due==='Unpaid').length %></div>
-    <div class="admin-stat-label"><i data-feather="x-circle" style="display:inline;width:13px;height:13px;color:#dc2626;"></i> Dues Unpaid</div>
+    <div class="admin-stat-num" style="color:#dc2626;"><%= db.chapters.filter(c=>c.due!=='Paid').length %></div>
+    <div class="admin-stat-label"><i data-feather="x-circle" style="display:inline;width:13px;height:13px;color:#dc2626;"></i> Not paid yet</div>
   </div>
 </div>
 
@@ -66,31 +72,6 @@
     </div>
     <% }); %>
     <a href="/admin/news" style="display:block;text-align:center;margin-top:12px;font-size:13px;color:var(--green);font-weight:600;">View all →</a>
-  </div>
-</div>
-
-<!-- Chapters Due Summary -->
-<div class="admin-card" style="margin-top:24px;">
-  <div class="admin-card-header">
-    <h3><i data-feather="map-pin" style="display:inline;width:15px;height:15px;color:var(--green);"></i> Chapters Due Status</h3>
-    <a href="/admin/chapters" class="btn btn-green btn-xs"><i data-feather="edit-2"></i> Manage</a>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Chapter</th><th>State</th><th>President</th><th>Due Status</th></tr></thead>
-      <tbody>
-        <% db.chapters.forEach(ch => { %>
-        <tr>
-          <td><strong><%= ch.school %></strong></td>
-          <td><%= ch.state %></td>
-          <td><%= ch.president %></td>
-          <td><span class="badge <%= ch.due === 'Paid' ? 'badge-paid' : ch.due === 'Pending' ? 'badge-pending' : 'badge-unpaid' %>">
-            <i data-feather="<%= ch.due === 'Paid' ? 'check-circle' : ch.due === 'Pending' ? 'clock' : 'x-circle' %>"></i> <%= ch.due %>
-          </span></td>
-        </tr>
-        <% }); %>
-      </tbody>
-    </table>
   </div>
 </div>
 

@@ -1,0 +1,55 @@
+/* Admin layout for every screen size. Loaded after main.css. */
+.admin-layout { display:flex; min-height:100vh; }
+.admin-layout .admin-sidebar { width:250px; flex:none; position:sticky; left:auto; top:0; height:100vh; height:100dvh; overflow-y:auto; }
+.admin-sidebar-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.admin-layout .admin-main { flex:1; min-width:0; padding:32px; overflow:visible; }
+/* page title (main.css also styled this name as a phone bar, which hid the menu) */
+.admin-main .admin-topbar { display:flex; position:static; inset:auto; height:auto; padding:0; margin:0 0 22px; background:none; border:0; box-shadow:none; color:inherit; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; }
+.admin-main .admin-topbar h1 { font-size:26px; color:var(--dark); }
+.admin-bar,.admin-x,.admin-shade { display:none; }
+.admin-main .form-input,.admin-main .form-select { width:100%; min-height:46px; box-sizing:border-box; }
+.admin-main .btn { min-height:44px; justify-content:center; }
+.admin-main .btn-xs { min-width:44px; }
+.hint { color:#566; font-size:15px; margin-bottom:18px; max-width:70ch; } .hint a { color:var(--green); font-weight:600; }
+
+/* dashboard shortcuts */
+.quick { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px; }
+.quick a { display:flex; align-items:center; gap:14px; padding:18px; border-radius:14px; background:var(--green); color:#fff; font-weight:700; font-size:16px; } .quick a:hover { filter:brightness(.92); } .quick svg { width:24px; height:24px; flex:none; }
+
+/* lists of chapters, senators and executives */
+.tools { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px; } .tools .form-input { flex:1 1 220px; }
+.seg { display:flex; gap:6px; flex-wrap:wrap; } .seg button { min-height:46px; padding:0 15px; border:1px solid var(--border); border-radius:10px; background:#fff; font:600 14px inherit; font-family:inherit; cursor:pointer; } .seg button[aria-pressed=true] { background:var(--dark); color:#fff; border-color:var(--dark); }
+.row { border-top:1px solid var(--border); padding:14px 0; } .row[hidden] { display:none; }
+.row-top { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; }
+.row-pic { width:54px; height:54px; border-radius:12px; overflow:hidden; background:var(--green-light); color:var(--green); display:grid; place-items:center; font-weight:700; } .row-pic img { width:100%; height:100%; object-fit:cover; object-position:center 18%; } .row-pic.logo { background:#fff; } .row-pic.logo img { object-fit:contain; }
+.row-name { font-weight:700; font-size:16px; line-height:1.35; overflow-wrap:anywhere; } .row-sub { color:#566; font-size:14.5px; line-height:1.4; }
+.edit > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:8px; min-height:44px; margin-top:4px; color:var(--green); font-weight:700; font-size:15px; } .edit > summary::-webkit-details-marker { display:none; } .edit > summary svg { width:16px; height:16px; }
+.edit-box { background:#F4F8F5; border-radius:14px; padding:18px; margin-top:6px; } .edit-box label.form-label { display:block; }
+.edit-end { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; } .edit-end form { display:contents; }
+.danger { background:#FEF2F2 !important; color:#B91C1C !important; border:1px solid #fecaca !important; }
+.add > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; min-height:44px; font-weight:700; font-size:17px; color:var(--green); } .add > summary::-webkit-details-marker { display:none; } .add[open] > summary { margin-bottom:16px; }
+
+/* dues switch */
+.due button { display:flex; align-items:center; gap:10px; min-height:44px; border:0; background:none; font:700 14.5px inherit; font-family:inherit; cursor:pointer; color:#7A2E22; } .due button::before { content:''; width:50px; height:28px; border-radius:99px; background:radial-gradient(circle at 14px 50%,#fff 10px,transparent 10.6px) #A9B4AD; transition:background-color .15s; }
+.due.on button { color:#0B6B31; } .due.on button::before { background:radial-gradient(circle at 36px 50%,#fff 10px,transparent 10.6px) #0B7A35; } .due button:disabled { opacity:.5; }
+
+@media (max-width:1024px) {
+  .admin-layout { display:block; }
+  .admin-bar { display:flex; align-items:center; gap:14px; position:sticky; top:0; z-index:900; height:64px; padding:0 16px; background:var(--dark); color:#fff; }
+  .admin-menu { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 16px; border:0; border-radius:10px; background:var(--green); color:#fff; font:700 16px inherit; font-family:inherit; cursor:pointer; } .admin-menu svg { width:20px; height:20px; }
+  .admin-bar-name { display:flex; align-items:center; gap:9px; font-weight:700; color:#fff; } .admin-bar-name img { object-fit:contain; } .admin-bar-site { margin-left:auto; color:#fff; text-decoration:underline; font-size:15px; }
+  .admin-layout .admin-sidebar { position:fixed; left:0; top:0; z-index:1100; width:min(300px,86vw); transform:translateX(-102%); visibility:hidden; transition:transform .22s, visibility .22s; }
+  .menu-on .admin-layout .admin-sidebar { transform:none; visibility:visible; } .menu-on { overflow:hidden; } .menu-on .admin-shade { display:block; position:fixed; inset:0; z-index:1050; background:rgba(0,0,0,.55); }
+  .admin-x { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:10px; background:rgba(255,255,255,.12); color:#fff; cursor:pointer; }
+  .admin-nav a { font-size:16px; min-height:46px; }
+  .admin-layout .admin-main { padding:24px 20px 60px; }
+}
+@media (max-width:760px) {
+  .admin-layout .admin-main { padding:20px 14px 60px; } .admin-main .admin-card { padding:18px 16px; }
+  .admin-main .form-grid,.admin-main .form-grid-3,.admin-main [style*="grid-template-columns:1fr 1fr"] { grid-template-columns:minmax(0,1fr) !important; }
+  .admin-main .form-input,.admin-main .form-select,.admin-main textarea { font-size:16px !important; }
+  .admin-card-header { flex-wrap:wrap; gap:10px; } .admin-main .admin-stat-cards { grid-template-columns:1fr 1fr; gap:12px; } .quick { grid-template-columns:1fr; gap:10px; }
+  .admin-main .table-wrap td,.admin-main .table-wrap th { white-space:nowrap; } .admin-main .table-wrap td:first-child, .admin-main .table-wrap td strong { white-space:normal; }
+  .dues .row-top { grid-template-columns:auto minmax(0,1fr); } .dues .due { grid-column:1/-1; } .due button { padding:0; }
+  .edit-end .btn { flex:1 1 130px; }
+}

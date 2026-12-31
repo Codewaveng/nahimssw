@@ -1,88 +1,61 @@
 <%- include('layout-start', {title: 'Chapters', active: 'chapters'}) %>
-<div class="admin-topbar"><h1>Chapters</h1></div>
-<p style="margin-bottom:18px;color:var(--gray);">When a chapter pays its dues, press <strong>Mark paid</strong>. It gets the verified badge on the website straight away. Add senators on the <a href="/admin/senate" style="color:var(--green);font-weight:600;">Senate</a> page.</p>
-<% if (success) { %><div class="alert alert-success"><i data-feather="check-circle"></i> <%= success %></div><% } %>
+<% const STATES = ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Kwara','Edo'], paid = db.chapters.filter(c => c.due === 'Paid').length;
+const fields = (c) => { %>
+  <div class="form-grid">
+    <div class="form-group"><label class="form-label">School name *<input type="text" name="school" class="form-input" required value="<%= c.school || '' %>"></label></div>
+    <div class="form-group"><label class="form-label">State *<select name="state" class="form-select"><% STATES.forEach(s => { %><option <%= s === c.state ? 'selected' : '' %>><%= s %></option><% }) %></select></label></div>
+    <div class="form-group"><label class="form-label">Chapter president<input type="text" name="president" class="form-input" value="<%= c.president || '' %>"></label></div>
+    <div class="form-group"><label class="form-label">Phone (only admins see this)<input type="tel" name="phone" class="form-input" value="<%= c.phone || '' %>"></label></div>
+    <div class="form-group"><label class="form-label">Dues<select name="due" class="form-select"><% ['Unpaid','Pending','Paid'].forEach(d => { %><option <%= d === (c.due || 'Unpaid') ? 'selected' : '' %>><%= d %></option><% }) %></select></label></div>
+    <div class="form-group"><label class="form-label"><%= c.school ? 'New logo (leave empty to keep this one)' : 'Logo' %><input type="file" name="logo" accept="image/*" class="form-input"></label></div>
+  </div>
+<% }; %>
+<div class="admin-topbar"><h1>Chapters and dues</h1></div>
+<% if (success) { %><div class="alert alert-success" role="status"><i data-feather="check-circle"></i> <%= success %></div><% } %>
 
-<div class="admin-card">
-  <div class="admin-card-header"><h3>Add Chapter</h3></div>
-  <form method="POST" action="/admin/chapters/add" enctype="multipart/form-data">
-    <div class="form-grid">
-      <div class="form-group"><label class="form-label">Chapter Name / School *</label><input type="text" name="school" class="form-input" required placeholder="University of Ibadan"></div>
-      <div class="form-group"><label class="form-label">State *</label>
-        <select name="state" class="form-select">
-          <% ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Kwara','Edo'].forEach(s => { %><option><%= s %></option><% }); %>
-        </select>
-      </div>
-    </div>
-    <div class="form-grid">
-      <div class="form-group"><label class="form-label">President Name</label><input type="text" name="president" class="form-input" placeholder="Comrade Jane Doe"></div>
-      <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-input" placeholder="080XXXXXXXX"></div>
-    </div>
-    <div class="form-group"><label class="form-label">Due Status</label>
-      <select name="due" class="form-select"><option>Paid</option><option>Pending</option><option>Unpaid</option></select>
-    </div>
-    <div class="form-group"><label class="form-label">Logo</label><input type="file" name="logo" accept="image/*" class="form-input"></div>
-    <button type="submit" class="btn btn-green btn-sm"><i data-feather="plus"></i> Add Chapter</button>
-  </form>
-</div>
+<p class="hint">When a school pays its dues, tap its switch to <strong>Paid</strong>. The verified badge shows on the website straight away.</p>
 
-<div class="admin-card">
-  <div class="admin-card-header"><h3>All Chapters (<%= db.chapters.length %>)</h3></div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>#</th><th>Chapter / School</th><th>State</th><th>President Name</th><th>Phone</th><th>Due Paid?</th><th>Verified badge</th><th>Actions</th></tr></thead>
-    <tbody>
-      <% db.chapters.forEach((ch, i) => { %>
-      <tr>
-        <td><%= i+1 %></td>
-        <td><div style="display:flex;align-items:center;gap:10px;"><% const L = logos[String(ch._id)].logo; if (L) { %><img src="<%= L %>" alt="" loading="lazy" style="width:36px;height:36px;object-fit:contain;flex:none;"><% } %><strong><%= ch.school %></strong></div></td>
-        <td><%= ch.state %></td>
-        <td><%= ch.president %></td>
-        <td style="font-size:13px;"><%= ch.phone %></td>
-        <td>
-          <span class="badge <%= ch.due === 'Paid' ? 'badge-paid' : ch.due === 'Pending' ? 'badge-pending' : 'badge-unpaid' %>">
-            <i data-feather="<%= ch.due === 'Paid' ? 'check-circle' : ch.due === 'Pending' ? 'clock' : 'x-circle' %>"></i>
-            <%= ch.due === 'Paid' ? 'Yes – Paid' : ch.due === 'Pending' ? 'Pending' : 'No – Unpaid' %>
-          </span>
-        </td>
-        <td><form method="POST" action="/admin/chapters/<%= ch._id %>/due"><input type="hidden" name="due" value="<%= ch.due === 'Paid' ? 'Unpaid' : 'Paid' %>">
-          <button class="btn btn-xs <%= ch.due === 'Paid' ? '' : 'btn-green' %>" style="white-space:nowrap;"><% if (ch.due === 'Paid') { %>Remove badge<% } else { %><i data-feather="check"></i> Mark paid<% } %></button></form></td>
-        <td><div class="admin-table-actions">
-          <button onclick="document.getElementById('editCh<%= ch._id %>').style.display='table-row'" class="btn btn-green btn-xs"><i data-feather="edit-2"></i></button>
-          <form method="POST" action="/admin/chapters/delete/<%= ch._id %>" data-confirm="Delete this chapter?">
-            <button class="btn btn-xs" style="background:#FEF2F2;color:#dc2626;border:1px solid #fecaca;"><i data-feather="trash-2"></i></button>
-          </form>
-        </div></td>
-      </tr>
-      <tr id="editCh<%= ch._id %>" style="display:none;background:var(--green-light);">
-        <td colspan="8" style="padding:16px;">
-          <form method="POST" action="/admin/chapters/update/<%= ch._id %>" enctype="multipart/form-data">
-            <div class="form-grid-3">
-              <input type="text" name="school" class="form-input" value="<%= ch.school %>" placeholder="School" required>
-              <select name="state" class="form-select">
-                <% ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Kwara','Edo'].forEach(s => { %>
-                  <option <%= ch.state === s ? 'selected' : '' %>><%= s %></option>
-                <% }); %>
-              </select>
-              <input type="text" name="president" class="form-input" value="<%= ch.president %>" placeholder="President Name">
-            </div>
-            <div class="form-grid" style="margin-top:10px;">
-              <input type="text" name="phone" class="form-input" value="<%= ch.phone %>" placeholder="Phone">
-              <select name="due" class="form-select">
-                <% ['Paid','Pending','Unpaid'].forEach(d => { %>
-                  <option <%= ch.due === d ? 'selected' : '' %>><%= d %></option>
-                <% }); %>
-              </select>
-            </div>
-            <div class="form-group" style="margin-top:10px;"><label class="form-label">New logo (leave empty to keep the current one)</label><input type="file" name="logo" accept="image/*" class="form-input"></div>
-            <div style="display:flex;gap:10px;margin-top:10px;">
-              <button type="submit" class="btn btn-green btn-sm"><i data-feather="save"></i> Save</button>
-              <button type="button" onclick="document.getElementById('editCh<%= ch._id %>').style.display='none'" class="btn btn-sm" style="background:var(--gray-mid);">Cancel</button>
-            </div>
-          </form>
-        </td>
-      </tr>
-      <% }); %>
-    </tbody>
-  </table></div>
+<div class="admin-card"><details class="add"><summary><i data-feather="plus"></i> Add a chapter</summary>
+  <form method="POST" action="/admin/chapters/add" enctype="multipart/form-data"><% fields({}) %><button class="btn btn-green btn-sm">Add chapter</button></form>
+</details></div>
+
+<div class="admin-card dues">
+  <div class="admin-card-header"><h3><span id="paidN"><%= paid %></span> of <%= db.chapters.length %> have paid</h3></div>
+  <div class="tools"><input type="search" id="q" class="form-input" placeholder="Find a school" aria-label="Find a school"><div class="seg" role="group" aria-label="Show"><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="on" aria-pressed="false">Paid</button><button type="button" data-f="off" aria-pressed="false">Not paid</button></div></div>
+  <% db.chapters.forEach(ch => { const c = logos[String(ch._id)], on = ch.due === 'Paid'; %>
+  <div class="row" id="c<%= ch._id %>" data-q="<%= (c.short + ' ' + ch.school + ' ' + ch.state).toLowerCase() %>">
+    <div class="row-top">
+      <div class="row-pic logo"><% if (c.logo) { %><img src="<%= c.logo %>" alt="" loading="lazy"><% } else { %><%= c.monogram %><% } %></div>
+      <div><div class="row-name"><%= ch.school %></div><div class="row-sub"><%= ch.state %></div></div>
+      <form class="due <%= on ? 'on' : '' %>" method="POST" action="/admin/chapters/<%= ch._id %>/due"><input type="hidden" name="due" value="<%= on ? 'Unpaid' : 'Paid' %>"><button role="switch" aria-checked="<%= on %>" aria-label="Dues paid: <%= ch.school %>"><span><%= on ? 'Paid' : 'Not paid' %></span></button></form>
+    </div>
+    <details class="edit"><summary><i data-feather="edit-2"></i> Edit</summary><div class="edit-box">
+      <form id="f<%= ch._id %>" method="POST" action="/admin/chapters/update/<%= ch._id %>" enctype="multipart/form-data"><% fields(ch) %></form>
+      <div class="edit-end"><button class="btn btn-green btn-sm" form="f<%= ch._id %>">Save</button><form method="POST" action="/admin/chapters/delete/<%= ch._id %>" data-confirm="Delete <%= ch.school %>? Its senators go too."><button class="btn btn-sm danger">Delete chapter</button></form></div>
+    </div></details>
+  </div>
+  <% }) %>
+  <p class="hint" id="noRow" hidden style="padding-top:16px;">No school matches.</p>
 </div>
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('.dues .row')], q = document.getElementById('q'), segs = [...document.querySelectorAll('.seg button')]; let f = '';
+  const run = () => { const t = q.value.trim().toLowerCase(); let n = 0; rows.forEach((r) => { const on = r.querySelector('.due').classList.contains('on'); r.hidden = !(r.dataset.q.includes(t) && (!f || (f === 'on') === on)); n += !r.hidden; }); document.getElementById('noRow').hidden = n > 0; };
+  q.addEventListener('input', run);
+  segs.forEach((b) => b.addEventListener('click', () => { f = b.dataset.f; segs.forEach((x) => x.setAttribute('aria-pressed', x === b)); run(); }));
+  // Change dues without leaving the spot in the list
+  document.querySelectorAll('.due').forEach((form) => form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = form.querySelector('button'), v = form.querySelector('input'), to = v.value; b.disabled = true;
+    try {
+      const r = await fetch(form.action, { method: 'POST', body: new URLSearchParams({ due: to }) });
+      if (!r.ok || r.url.includes('/login')) throw 0;
+      const on = to === 'Paid'; form.classList.toggle('on', on); v.value = on ? 'Unpaid' : 'Paid'; b.setAttribute('aria-checked', on); b.querySelector('span').textContent = on ? 'Paid' : 'Not paid';
+      form.closest('.row').querySelector('select[name=due]').value = to;
+      document.getElementById('paidN').textContent = document.querySelectorAll('.due.on').length;
+    } catch { alert('That did not save. Check your internet, or log in again.'); }
+    b.disabled = false;
+  }));
+})();
+</script>
 <%- include('layout-end') %>

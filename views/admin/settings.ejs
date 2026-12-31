@@ -1,3 +1,4 @@
+<% db.site = db.site || { stats: {} }; %>
 <%- include('layout-start', {title: 'Settings', active: 'settings'}) %>
 <div class="admin-topbar"><h1>Site Settings</h1></div>
 <% if (success) { %><div class="alert alert-success"><i data-feather="check-circle"></i> <%= success %></div><% } %>
