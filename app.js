@@ -100,7 +100,8 @@ app.use(async (req, res, next) => {
     res.locals.site = site ? { ...defaults, ...site } : defaults;
     res.locals.isAdmin = !!(req.session && req.session.admin);
     // New Year popup: runs until the end of 14 January 2027, Nigerian time
-    res.locals.newYear = Date.now() < Date.parse('2027-01-15T00:00:00+01:00');
+    res.locals.newYear = Date.now() < Date.parse('2027-01-15T00:00:00+01:00') && req.method === 'GET' && !/^\/(admin|media)/.test(req.path)
+      ? (await Executive.findOne({ type: 'main', position: /^(zonal\s+)?president/i }).sort({ order: 1 }).lean()) || {} : null;
     next();
   } catch (err) { next(err); }
 });

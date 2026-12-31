@@ -19,7 +19,11 @@
       <p>Dear members,</p>
       <p>Thank you for standing with NAHIMS SW through 2026. You studied, you showed up, and you kept your chapters going.</p>
       <p>We wish you good health, good results and open doors in 2027. May this be the year your hard work pays off. Let us keep building this association together.</p>
-      <p class="ny-sign">With best wishes,<br><b>Office of the President, NAHIMS SW</b></p>
+      <p>With best wishes,</p>
+      <div class="ny-sign">
+        <% if (newYear.image) { %><img src="<%= newYear.image %>" alt="" width="68" height="68" loading="lazy" onerror="this.remove()"><% } %>
+        <p><% if (newYear.name) { %><b><%= nice(newYear.name) %></b><br>President, NAHIMS SW<% } else { %><b>Office of the President, NAHIMS SW</b><% } %></p>
+      </div>
       <div class="ny-acts"><button type="button" class="btn" data-ny-close>Thank you, same to you</button><button type="button" class="btn quiet" id="nySound">Turn music off</button></div>
     </div>
   </div>
