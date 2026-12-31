@@ -1,0 +1,31 @@
+<%- include('layout-start', {title: 'Senate', active: 'senate'}) %>
+<% const seats = chapters.flatMap(c => c.senators.map(s => ({ s, c }))); const schools = (pick) => { %><option value="">Choose the school</option><% chapters.forEach(c => { %><option value="<%= c.id %>" <%= c.id === pick ? 'selected' : '' %>><%= c.school %></option><% }) }; %>
+<div class="admin-topbar"><h1>Senate</h1></div>
+<% if (success) { %><div class="alert alert-success"><i data-feather="check-circle"></i> <%= success %></div><% } %>
+<div class="admin-card">
+  <div class="admin-card-header"><h3>Add a senator</h3></div>
+  <form method="POST" action="/admin/senate/add" enctype="multipart/form-data">
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label" for="sn">Senator's full name *</label><input id="sn" type="text" name="name" class="form-input" required></div>
+      <div class="form-group"><label class="form-label" for="sc">School *</label><select id="sc" name="chapter" class="form-select" required><% schools('') %></select></div>
+    </div>
+    <div class="form-group"><label class="form-label" for="sp">Photo</label><input id="sp" type="file" name="photo" class="form-input" accept="image/*"></div>
+    <button class="btn btn-green btn-sm"><i data-feather="plus"></i> Add senator</button>
+  </form>
+  <p style="color:var(--gray);font-size:14px;margin-top:12px;">School not on the list? Add it on the <a href="/admin/chapters" style="color:var(--green);font-weight:600;">Chapters</a> page first.</p>
+</div>
+<div class="admin-card">
+  <div class="admin-card-header"><h3>Senators (<%= seats.length %>)</h3></div>
+  <% if (!seats.length) { %><p style="color:var(--gray);">No senators yet. The first one you add will show on the website straight away.</p><% } %>
+  <% seats.forEach(({ s, c }) => { %>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;padding:16px 0;border-top:1px solid var(--border);">
+    <div style="width:76px;height:92px;border-radius:12px;overflow:hidden;background:var(--green-light);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex:none;"><% if (s.photo) { %><img src="<%= s.photo %>" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:center 18%;"><% } else { %><%= s.name.slice(0, 1).toUpperCase() %><% } %></div>
+    <form method="POST" action="/admin/senate/<%= c.id %>/<%= s.id %>/update" enctype="multipart/form-data" style="flex:1 1 380px;min-width:0;">
+      <div class="form-grid"><input type="text" name="name" class="form-input" value="<%= s.name %>" aria-label="Senator's name" required><select name="chapter" class="form-select" aria-label="School" required><% schools(c.id) %></select></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;"><input type="file" name="photo" class="form-input" accept="image/*" aria-label="New photo" style="flex:1 1 220px;"><% if (s.photo) { %><label style="font-size:14px;cursor:pointer;"><input type="checkbox" name="clearImage" value="1"> Remove photo</label><% } %><button class="btn btn-green btn-sm"><i data-feather="save"></i> Save</button></div>
+    </form>
+    <form method="POST" action="/admin/senate/<%= c.id %>/<%= s.id %>/delete" data-confirm="Remove this senator?"><button class="btn btn-xs" aria-label="Remove" title="Remove" style="background:#FEF2F2;color:#dc2626;border:1px solid #fecaca;"><i data-feather="trash-2"></i></button></form>
+  </div>
+  <% }) %>
+</div>
+<%- include('layout-end') %>

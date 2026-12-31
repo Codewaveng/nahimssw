@@ -2,17 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= typeof title !== 'undefined' ? title + ' – ' : '' %>NAHIMS SW | <%= site.fullName %></title>
-  <meta name="description" content="<%= typeof metaDescription !== 'undefined' && metaDescription ? metaDescription : 'Official website of NAHIMS Southwest Zone (Zone D) – 2026/2027 NEW DAWN Administration.' %>">
-  <meta property="og:title" content="<%= typeof title !== 'undefined' && title ? title + ' | NAHIMS SW' : 'NAHIMS SW' %>">
-  <meta property="og:description" content="<%= typeof metaDescription !== 'undefined' && metaDescription ? metaDescription : 'Official updates, announcements and opportunities from NAHIMS Southwest Zone.' %>">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <% const pageTitle = typeof title !== 'undefined' && title ? title : ''; const about = typeof metaDescription !== 'undefined' && metaDescription ? metaDescription : 'The Southwest Zone of the National Association of Health Information Management Students: chapters, senate, leadership and news.'; %>
+  <title><%= pageTitle ? pageTitle + ' | NAHIMS SW' : 'NAHIMS SW | Health Information Management Students, Southwest' %></title>
+  <meta name="description" content="<%= about %>">
+  <meta property="og:title" content="<%= pageTitle || 'NAHIMS SW' %>">
+  <meta property="og:description" content="<%= about %>">
   <meta property="og:type" content="<%= typeof article !== 'undefined' ? 'article' : 'website' %>">
-  <meta name="theme-color" content="#0B6E4F">
+  <meta name="theme-color" content="#06401D">
+  <link rel="icon" href="/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/main.css">
-  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css">
 </head>
 <body>

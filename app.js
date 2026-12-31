@@ -1,7 +1,6 @@
 if (!globalThis.crypto) globalThis.crypto = require('crypto').webcrypto;
 require('dotenv').config();
 const express    = require('express');
-const crypto     = require('crypto');
 const session    = require('express-session');
 const { MongoStore } = require('connect-mongo');
 const bodyParser = require('body-parser');
@@ -14,8 +13,9 @@ const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
 const {
   Site, Executive, Event, News, Chapter,
-  Material, VideoLecture, Sports, Admin, Letter, Registration, Certificate
+  Material, VideoLecture, Sports, Admin, Letter, Registration, Media
 } = require('./models');
+const { presentAll, byState } = require('./lib/chapters');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -41,35 +41,36 @@ app.use(session({
 }));
 
 // ── File upload ───────────────────────────────────────────────
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(__dirname, 'public/images', req.uploadFolder || 'general');
-    fs.ensureDirSync(dir);
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    cb(null, Date.now() + ext);
-  }
-});
+// Uploads go into the database (Media) and are served from /media/:id
+const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf';
-    if (allowed) cb(null, true);
-    else cb(new Error('Only images and PDFs are allowed'));
-  }
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, FILE_TYPES.includes(file.mimetype))
 });
 
-// Wrap multer to handle errors without crashing the request
+// Saves the file and puts its address on req.fileUrl (empty when nothing usable was sent)
 function handleUpload(field) {
   return (req, res, next) => {
-    upload.single(field)(req, res, (err) => {
-      if (err) console.error('[upload]', err.message);
-      next(); // always continue; req.file will be undefined on error
+    upload.single(field)(req, res, async (err) => {
+      req.fileUrl = '';
+      try {
+        if (err) throw err;
+        if (req.file) {
+          const saved = await Media.create({ type: req.file.mimetype, data: req.file.buffer });
+          req.fileUrl = '/media/' + saved._id;
+        }
+      } catch (e) { req.file = undefined; req.uploadError = e.message; console.error('[upload]', e.message); }
+      next();
     });
   };
+}
+
+// Removes a replaced upload, or an old file on disk
+function removeFile(url) {
+  if (!url || !url.startsWith('/')) return;
+  const id = (url.match(/^\/media\/([a-f0-9]{24})$/) || [])[1];
+  if (id) Media.findByIdAndDelete(id).catch(() => {});
 }
 
 // ── Auth middleware ───────────────────────────────────────────
@@ -77,6 +78,19 @@ function requireAdmin(req, res, next) {
   if (req.session && req.session.admin) return next();
   res.redirect('/admin/login');
 }
+
+// ── Uploaded files ────────────────────────────────────────────
+app.get('/media/:id', async (req, res) => {
+  const file = /^[a-f0-9]{24}$/.test(req.params.id) ? await Media.findById(req.params.id) : null;
+  if (!file) return res.status(404).end();
+  res.set({ 'Content-Type': file.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+  res.end(file.data);
+});
+
+// ── View helpers ──────────────────────────────────────────────
+app.locals.fmtDate = (d, month = 'long') => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }); };
+// names typed in capitals read as shouting
+app.locals.nice = (n) => { n = String(n || '').trim(); return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s-])\w/g, (c) => c.toUpperCase()) : n; };
 
 // ── Global locals middleware ──────────────────────────────────
 app.use(async (req, res, next) => {
@@ -98,12 +112,14 @@ function makeSlug(text, suffix) {
 
 // Home
 app.get('/', async (req, res) => {
-  const [mainExecs, featuredEvents, latestNews] = await Promise.all([
-    Executive.find({ type: 'main' }).sort({ order: 1 }).limit(3),
-    Event.find({ published: true, featured: true }).sort({ date: -1 }),
-    News.find({ published: true }).sort({ date: -1, _id: -1 }).limit(4)
+  const [executives, events, latestNews, rows] = await Promise.all([
+    Executive.find({ type: 'main' }).sort({ order: 1 }).limit(3).lean(),
+    Event.find({ published: true, featured: true, image: { $ne: '' } }).sort({ date: -1 }).limit(5).lean(),
+    News.find({ published: true }).sort({ date: -1, _id: -1 }).limit(4).lean(),
+    Chapter.find().lean()
   ]);
-  res.render('index', { site: res.locals.site, page: 'home', executives: mainExecs, featuredEvents, latestNews });
+  const chapters = presentAll(rows);
+  res.render('index', { page: 'home', executives, events, latestNews, chapters, states: byState(chapters) });
 });
 
 // Executives page
@@ -156,16 +172,29 @@ app.get('/events/:slug', async (req, res) => {
   res.render('event-single', { site: res.locals.site, page: 'events', event });
 });
 
-// Chapters
+// Chapters. Phone numbers and dues stay in the admin; the public pages never receive them.
 app.get('/chapters', async (req, res) => {
-  const chapters = await Chapter.find().sort({ state: 1 });
-  res.render('chapters', { site: res.locals.site, page: 'chapters', chapters });
+  const chapters = presentAll(await Chapter.find().lean());
+  res.render('chapters', { page: 'chapters', chapters, states: byState(chapters) });
+});
+app.get('/chapters/:slug', async (req, res) => {
+  const chapters = presentAll(await Chapter.find().lean());
+  const chapter = chapters.find((c) => c.slug === req.params.slug);
+  if (!chapter) return res.redirect('/chapters');
+  res.render('chapter', { page: 'chapters', chapter, nearby: chapters.filter((c) => c.state === chapter.state && c.id !== chapter.id) });
 });
 
-// Blog
-app.get('/blog', async (req, res) => {
-  res.render('blog', { site: res.locals.site, page: 'blog' });
+// Senate
+app.get('/senate', async (req, res) => {
+  const chapters = presentAll(await Chapter.find().lean());
+  res.render('senate', { page: 'senate', seats: chapters.flatMap((c) => c.senators.map((s) => ({ s, c }))) });
 });
+
+// Convention 2027 teaser
+app.get(['/convention', '/convention-2027'], (req, res) => res.render('convention', { page: 'convention' }));
+
+// The old blog only held sample posts
+app.get('/blog', (req, res) => res.redirect(301, '/news'));
 
 // Support / Fundraising
 app.get('/support', (req, res) => {
@@ -274,48 +303,52 @@ app.get('/admin/executives', requireAdmin, async (req, res) => {
   res.render('admin/executives', { db: { executives }, success: req.query.success || null });
 });
 
-app.post('/admin/executives/add', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'executives'; next(); },
-  handleUpload('image'),
-  async (req, res) => {
-    const count = await Executive.countDocuments({ type: req.body.type || 'main' });
-    await Executive.create({
-      name:     req.body.name,
-      position: req.body.position,
-      school:   req.body.school,
-      initials: req.body.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase(),
-      color:    '#0B6E4F',
-      image:    req.file ? '/images/executives/' + req.file.filename : '',
-      type:     req.body.type || 'main',
-      order:    count + 1
-    });
-    res.redirect('/admin/executives?success=Executive added');
-  }
-);
+const execFields = (b) => {
+  const name = String(b.name || '').trim();
+  return {
+    name, position: String(b.position || '').trim(), school: String(b.school || '').trim(),
+    type: b.type === 'appointee' ? 'appointee' : 'main',
+    initials: name.split(/\s+/).map((n) => n[0] || '').join('').slice(0, 2).toUpperCase()
+  };
+};
+const back = (page) => (req, res, msg) => res.redirect(`/admin/${page}?success=` + encodeURIComponent(req.uploadError ? `${msg}, but the picture was not saved: ${req.uploadError}` : msg));
+const execDone = back('executives');
 
-app.post('/admin/executives/update/:id', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'executives'; next(); },
-  handleUpload('image'),
-  async (req, res) => {
-    const exec = await Executive.findById(req.params.id);
-    if (exec) {
-      exec.name     = req.body.name;
-      exec.position = req.body.position;
-      exec.school   = req.body.school;
-      exec.type     = req.body.type || exec.type;
-      exec.initials = req.body.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-      if (req.file) exec.image = '/images/executives/' + req.file.filename;
-      else if (req.body.clearImage) exec.image = '';
-      await exec.save();
-    }
-    res.redirect('/admin/executives?success=Executive updated');
+app.post('/admin/executives/add', requireAdmin, handleUpload('image'), async (req, res) => {
+  const f = execFields(req.body);
+  const last = await Executive.findOne({ type: f.type }).sort({ order: -1 });
+  await Executive.create({ ...f, image: req.fileUrl, order: last ? last.order + 1 : 1 });
+  execDone(req, res, `${f.name} added`);
+});
+
+app.post('/admin/executives/update/:id', requireAdmin, handleUpload('image'), async (req, res) => {
+  const exec = await Executive.findById(req.params.id);
+  if (exec) {
+    Object.assign(exec, execFields(req.body));
+    if (req.fileUrl || req.body.clearImage) { removeFile(exec.image); exec.image = req.fileUrl; }
+    await exec.save();
   }
-);
+  execDone(req, res, 'Changes saved');
+});
+
+// Swap places with the person before or after
+app.post('/admin/executives/move/:id', requireAdmin, async (req, res) => {
+  const exec = await Executive.findById(req.params.id);
+  if (exec) {
+    const list = await Executive.find({ type: exec.type }).sort({ order: 1, _id: 1 });
+    const from = list.findIndex((e) => e.id === exec.id), to = from + (req.body.dir === 'up' ? -1 : 1);
+    if (list[to]) {
+      [list[from], list[to]] = [list[to], list[from]];
+      await Promise.all(list.map((e, n) => (e.order === n + 1 ? null : Executive.updateOne({ _id: e._id }, { order: n + 1 }))));
+    }
+  }
+  execDone(req, res, 'Order changed');
+});
 
 app.post('/admin/executives/delete/:id', requireAdmin, async (req, res) => {
   const doc = await Executive.findByIdAndDelete(req.params.id);
-  if (doc?.image) fs.remove(path.join(__dirname, 'public', doc.image)).catch(() => {});
-  res.redirect('/admin/executives?success=Executive removed');
+  if (doc && doc.image) removeFile(doc.image);
+  execDone(req, res, 'Removed');
 });
 
 // ── Admin: Events ─────────────────────────────────────────────
@@ -335,7 +368,6 @@ app.get('/admin/events/edit/:id', requireAdmin, async (req, res) => {
 });
 
 app.post('/admin/events/add', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'events'; next(); },
   handleUpload('image'),
   async (req, res) => {
     const ev = await Event.create({
@@ -349,7 +381,7 @@ app.post('/admin/events/add', requireAdmin,
       location:      req.body.location,
       description:   req.body.description,
       fullContent:   req.body.fullContent,
-      image:         req.file ? '/images/events/' + req.file.filename : '',
+      image:         req.file ? req.fileUrl : '',
       featured:      req.body.featured === 'on',
       published:     req.body.published === 'on'
     });
@@ -358,7 +390,6 @@ app.post('/admin/events/add', requireAdmin,
 );
 
 app.post('/admin/events/update/:id', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'events'; next(); },
   handleUpload('image'),
   async (req, res) => {
     const ev = await Event.findById(req.params.id);
@@ -375,8 +406,8 @@ app.post('/admin/events/update/:id', requireAdmin,
       ev.featured      = req.body.featured === 'on';
       ev.published     = req.body.published === 'on';
       if (req.file) {
-        if (ev.image) fs.remove(path.join(__dirname, 'public', ev.image)).catch(() => {});
-        ev.image = '/images/events/' + req.file.filename;
+        if (ev.image) removeFile(ev.image);
+        ev.image = req.fileUrl;
       }
       await ev.save();
     }
@@ -386,7 +417,7 @@ app.post('/admin/events/update/:id', requireAdmin,
 
 app.post('/admin/events/delete/:id', requireAdmin, async (req, res) => {
   const doc = await Event.findByIdAndDelete(req.params.id);
-  if (doc?.image) fs.remove(path.join(__dirname, 'public', doc.image)).catch(() => {});
+  if (doc?.image) removeFile(doc.image);
   res.redirect('/admin/events?success=Event deleted');
 });
 
@@ -407,7 +438,6 @@ app.get('/admin/news/edit/:id', requireAdmin, async (req, res) => {
 });
 
 app.post('/admin/news/add', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'news'; next(); },
   handleUpload('image'),
   async (req, res) => {
     await News.create({
@@ -418,7 +448,7 @@ app.post('/admin/news/add', requireAdmin,
       author:    req.body.author,
       excerpt:   req.body.excerpt,
       content:   req.body.content,
-      image:     req.file ? '/images/news/' + req.file.filename : '',
+      image:     req.file ? req.fileUrl : '',
       published: req.body.published === 'on'
     });
     res.redirect('/admin/news?success=Article added');
@@ -426,7 +456,6 @@ app.post('/admin/news/add', requireAdmin,
 );
 
 app.post('/admin/news/update/:id', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'news'; next(); },
   handleUpload('image'),
   async (req, res) => {
     const article = await News.findById(req.params.id);
@@ -439,8 +468,8 @@ app.post('/admin/news/update/:id', requireAdmin,
       article.content   = req.body.content;
       article.published = req.body.published === 'on';
       if (req.file) {
-        if (article.image) fs.remove(path.join(__dirname, 'public', article.image)).catch(() => {});
-        article.image = '/images/news/' + req.file.filename;
+        if (article.image) removeFile(article.image);
+        article.image = req.fileUrl;
       }
       await article.save();
     }
@@ -450,36 +479,72 @@ app.post('/admin/news/update/:id', requireAdmin,
 
 app.post('/admin/news/delete/:id', requireAdmin, async (req, res) => {
   const doc = await News.findByIdAndDelete(req.params.id);
-  if (doc?.image) fs.remove(path.join(__dirname, 'public', doc.image)).catch(() => {});
+  if (doc?.image) removeFile(doc.image);
   res.redirect('/admin/news?success=Article deleted');
 });
 
 // ── Admin: Chapters ───────────────────────────────────────────
 app.get('/admin/chapters', requireAdmin, async (req, res) => {
   const chapters = await Chapter.find().sort({ state: 1 });
-  res.render('admin/chapters', { db: { chapters }, success: req.query.success || null });
+  res.render('admin/chapters', { db: { chapters }, logos: Object.fromEntries(presentAll(chapters).map((c) => [c.id, c])), success: req.query.success || null });
 });
 
-app.post('/admin/chapters/add', requireAdmin, async (req, res) => {
-  await Chapter.create({
-    school:    req.body.school,
-    state:     req.body.state,
-    president: req.body.president,
-    phone:     req.body.phone,
-    due:       req.body.due
-  });
-  res.redirect('/admin/chapters?success=Chapter added');
+const chapterFields = (b) => ({ school: b.school, state: b.state, president: b.president || '', phone: b.phone || '', due: b.due });
+const chaptersDone = back('chapters');
+
+app.post('/admin/chapters/add', requireAdmin, handleUpload('logo'), async (req, res) => {
+  await Chapter.create({ ...chapterFields(req.body), logo: req.fileUrl });
+  chaptersDone(req, res, 'Chapter added');
 });
 
-app.post('/admin/chapters/update/:id', requireAdmin, async (req, res) => {
-  await Chapter.findByIdAndUpdate(req.params.id, {
-    school:    req.body.school,
-    state:     req.body.state,
-    president: req.body.president,
-    phone:     req.body.phone,
-    due:       req.body.due
-  });
-  res.redirect('/admin/chapters?success=Chapter updated');
+app.post('/admin/chapters/update/:id', requireAdmin, handleUpload('logo'), async (req, res) => {
+  const ch = await Chapter.findById(req.params.id);
+  if (ch) {
+    Object.assign(ch, chapterFields(req.body));
+    if (req.fileUrl) { removeFile(ch.logo); ch.logo = req.fileUrl; }
+    await ch.save();
+  }
+  chaptersDone(req, res, 'Chapter updated');
+});
+
+// Dues: a chapter marked Paid gets the verified badge on the website
+app.post('/admin/chapters/:id/due', requireAdmin, async (req, res) => {
+  const due = req.body.due === 'Paid' ? 'Paid' : 'Unpaid';
+  const ch = await Chapter.findByIdAndUpdate(req.params.id, { due });
+  chaptersDone(req, res, ch ? `${ch.school}: ${due === 'Paid' ? 'dues paid, verified badge is on' : 'marked unpaid, badge removed'}` : 'Chapter not found');
+});
+
+// ── Admin: Senate (senators are kept on their chapter) ────────
+const senateDone = back('senate');
+app.get('/admin/senate', requireAdmin, async (req, res) => {
+  res.render('admin/senate', { chapters: presentAll(await Chapter.find().lean()), success: req.query.success || null });
+});
+app.post('/admin/senate/add', requireAdmin, handleUpload('photo'), async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  const ch = name && await Chapter.findById(req.body.chapter);
+  if (!ch) { removeFile(req.fileUrl); return senateDone(req, res, 'Not added: choose a school and type the senator\u2019s name'); }
+  ch.senators.push({ name, photo: req.fileUrl });
+  await ch.save();
+  senateDone(req, res, `Senator ${name} added`);
+});
+app.post('/admin/senate/:cid/:sid/update', requireAdmin, handleUpload('photo'), async (req, res) => {
+  const ch = await Chapter.findById(req.params.cid);
+  const s = ch && ch.senators.id(req.params.sid);
+  if (s) {
+    const name = String(req.body.name || '').trim() || s.name;
+    let photo = s.photo;
+    if (req.fileUrl || req.body.clearImage) { removeFile(photo); photo = req.fileUrl; }
+    const moveTo = req.body.chapter && req.body.chapter !== ch.id && await Chapter.findById(req.body.chapter);
+    if (moveTo) { moveTo.senators.push({ name, photo }); await moveTo.save(); ch.senators.pull(s._id); } else { s.name = name; s.photo = photo; }
+    await ch.save();
+  }
+  senateDone(req, res, 'Changes saved');
+});
+app.post('/admin/senate/:cid/:sid/delete', requireAdmin, async (req, res) => {
+  const ch = await Chapter.findById(req.params.cid);
+  const s = ch && ch.senators.id(req.params.sid);
+  if (s) { removeFile(s.photo); ch.senators.pull(s._id); await ch.save(); }
+  senateDone(req, res, 'Senator removed');
 });
 
 app.post('/admin/chapters/delete/:id', requireAdmin, async (req, res) => {
@@ -494,7 +559,6 @@ app.get('/admin/materials', requireAdmin, async (req, res) => {
 });
 
 app.post('/admin/materials/add', requireAdmin,
-  (req, res, next) => { req.uploadFolder = 'materials'; next(); },
   handleUpload('file'),
   async (req, res) => {
     await Material.create({
@@ -502,7 +566,7 @@ app.post('/admin/materials/add', requireAdmin,
       description: req.body.description,
       category:    req.body.category,
       icon:        req.body.icon || 'file-text',
-      file:        req.file ? '/images/materials/' + req.file.filename : ''
+      file:        req.file ? req.fileUrl : ''
     });
     res.redirect('/admin/materials?success=Material added');
   }
@@ -510,7 +574,7 @@ app.post('/admin/materials/add', requireAdmin,
 
 app.post('/admin/materials/delete/:id', requireAdmin, async (req, res) => {
   const doc = await Material.findByIdAndDelete(req.params.id);
-  if (doc?.file) fs.remove(path.join(__dirname, 'public', doc.file)).catch(() => {});
+  if (doc?.file) removeFile(doc.file);
   res.redirect('/admin/materials?success=Material deleted');
 });
 
@@ -797,7 +861,7 @@ app.post('/register/ai-web3-launchpad', async (req, res) => {
 });
 
 app.get('/register/ai-web3-launchpad/success', (req, res) => {
-  res.render('register-success', { site: res.locals.site, page: 'register' });
+  res.redirect('/register/ai-web3-launchpad');
 });
 
 // ── Admin: Registrations ──────────────────────────────────────
@@ -818,123 +882,8 @@ app.post('/admin/registrations/delete/:id', requireAdmin, async (req, res) => {
   res.redirect('/admin/registrations?success=Registration deleted');
 });
 
-// ── NAHIMS SW Tech Event certificate ───────────────────────────
-app.get('/certificate', (req, res) => {
-  res.render('certificate', { page: 'certificate', error: null, school: 'pogil' });
-});
-
-const royalInstituteCertificate = {
-  event: 'Onboard3 Connect: Royal Institute #1',
-  venue: 'Royal Institute of Health Technology, Ifo, Ogun State',
-  eventDate: new Date('2026-10-21T00:00:00.000Z'),
-  certificatePrefix: 'NAHIMS-SW-ROYAL-2026'
-};
-const dePotterCertificate = {
-  event: 'Onboard3 Connect: De Potter #1',
-  venue: 'De Potter College of Health Technology, Ijebu-Ode, Ogun State',
-  eventDate: new Date('2026-10-22T00:00:00.000Z'),
-  certificatePrefix: 'NAHIMS-SW-DEPOTTER-2026'
-};
-const oauthcCertificate = {
-  event: 'Onboard3 Connect: OAUTHC #1',
-  venue: 'Obafemi Awolowo University Teaching Hospital Complex (OAUTHC), Ile-Ife, Osun State',
-  eventDate: new Date('2026-11-14T00:00:00.000Z'),
-  certificatePrefix: 'NAHIMS-SW-OAUTHC-2026'
-};
-
-app.get('/certificate/royal-institute', (req, res) => {
-  res.render('certificate', { page: 'certificate', error: null, school: 'royal' });
-});
-app.get('/certificate/de-potter', (req, res) => {
-  res.render('certificate', { page: 'certificate', error: null, school: 'depotter' });
-});
-app.get('/certificate/oauthc', (req, res) => {
-  res.render('certificate', { page: 'certificate', error: null, school: 'oauthc' });
-});
-
-app.post(['/certificate', '/certificate/royal-institute', '/certificate/de-potter', '/certificate/oauthc'], async (req, res) => {
-  const isRoyal = req.path === '/certificate/royal-institute';
-  const isDePotter = req.path === '/certificate/de-potter';
-  const isOauthc = req.path === '/certificate/oauthc';
-  const school = isRoyal ? 'royal' : isDePotter ? 'depotter' : isOauthc ? 'oauthc' : 'pogil';
-  const name = (req.body.fullName || '').replace(/\s+/g, ' ').trim();
-  if (!name) {
-    return res.render('certificate', { page: 'certificate', error: 'Please enter your full name.', school });
-  }
-  if (name.length > 120) {
-    return res.render('certificate', { page: 'certificate', error: 'Please enter a name under 120 characters.', school });
-  }
-  const certConfig = isRoyal ? royalInstituteCertificate : isDePotter ? dePotterCertificate : isOauthc ? oauthcCertificate : {};
-  const certPrefix = isRoyal ? royalInstituteCertificate.certificatePrefix : isDePotter ? dePotterCertificate.certificatePrefix : isOauthc ? oauthcCertificate.certificatePrefix : 'NAHIMS-SW-TECH-2026';
-  const certificate = await Certificate.create({
-    fullName: name,
-    ...certConfig,
-    certificateNumber: `${certPrefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
-  });
-  res.render('certificate-view', { page: 'certificate', certificate });
-});
-
-app.get('/certificate/download/:id', async (req, res) => {
-  const certificate = await Certificate.findById(req.params.id);
-  if (!certificate) return res.status(404).send('Certificate not found.');
-
-  const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([841.89, 595.28]);
-  const { width, height } = page.getSize();
-  const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const italic = await pdfDoc.embedFont(StandardFonts.TimesRomanItalic);
-  const green = rgb(0.03, 0.24, 0.18);
-  const emerald = rgb(0.04, 0.43, 0.31);
-  const gold = rgb(0.76, 0.57, 0.18);
-  const ink = rgb(0.17, 0.2, 0.23);
-  const center = (text, font, size, y, color = ink) => {
-    while (size > 8 && font.widthOfTextAtSize(text, size) > width - 100) size -= 1;
-    const x = (width - font.widthOfTextAtSize(text, size)) / 2;
-    page.drawText(text, { x, y, font, size, color });
-  };
-
-  page.drawRectangle({ x: 18, y: 18, width: width - 36, height: height - 36, borderColor: green, borderWidth: 3 });
-  page.drawRectangle({ x: 27, y: 27, width: width - 54, height: height - 54, borderColor: gold, borderWidth: 1 });
-  center('NATIONAL ASSOCIATION OF HEALTH INFORMATION MANAGEMENT STUDENTS', bold, 16, 526, green);
-  center('SOUTHWEST ZONE  ·  ZONE D', regular, 10, 506, emerald);
-  page.drawLine({ start: { x: 170, y: 486 }, end: { x: width - 170, y: 486 }, thickness: 1.5, color: gold });
-  center('CERTIFICATE OF ATTENDANCE', bold, 28, 442, green);
-  center('This certificate is proudly presented to', italic, 17, 400);
-  center(certificate.fullName, bold, 34, 348, emerald);
-  page.drawLine({ start: { x: 210, y: 334 }, end: { x: width - 210, y: 334 }, thickness: 1, color: gold });
-  center('in recognition of their attendance and engagement at the', regular, 15, 302);
-  center(certificate.event.toUpperCase(), bold, 22, 270, green);
-  center('a gathering celebrating innovation, digital skills and the future of health information management.', regular, 12, 246);
-  center(certificate.venue, bold, 11, 212, green);
-  center(new Date(certificate.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), regular, 13, 190, ink);
-
-  const leftCx = 222;
-  const rightCx = width - 222;
-  const genSecSignature = await pdfDoc.embedJpg(fs.readFileSync(path.join(__dirname, 'public', 'gensecsign.jpg')));
-  const techDirectorSignature = await pdfDoc.embedJpg(fs.readFileSync(path.join(__dirname, 'public', 'dotsign.jpg')));
-  const drawSignature = (image, cx, maxWidth, maxHeight) => {
-    const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
-    const imageWidth = image.width * scale;
-    const imageHeight = image.height * scale;
-    page.drawImage(image, { x: cx - imageWidth / 2, y: 98, width: imageWidth, height: imageHeight });
-  };
-  drawSignature(genSecSignature, leftCx, 150, 48);
-  drawSignature(techDirectorSignature, rightCx, 150, 58);
-  page.drawLine({ start: { x: 118, y: 94 }, end: { x: 326, y: 94 }, thickness: 0.8, color: green });
-  page.drawLine({ start: { x: width - 326, y: 94 }, end: { x: width - 118, y: 94 }, thickness: 0.8, color: green });
-  page.drawText('Comrade Abdulfatah Abdullahi', { x: 118, y: 78, font: bold, size: 10, color: green });
-  page.drawText('General Secretary, NAHIMS SW', { x: 118, y: 64, font: regular, size: 9, color: ink });
-  page.drawText('Comrade Kolawole Abdullahi Adeshina', { x: width - 326, y: 78, font: bold, size: 9, color: green });
-  page.drawText('Director of Technology, NAHIMS SW', { x: width - 326, y: 64, font: regular, size: 9, color: ink });
-  page.drawText(`Certificate No. ${certificate.certificateNumber}`, { x: 30, y: 32, font: regular, size: 7, color: rgb(0.4, 0.43, 0.46) });
-
-  const bytes = await pdfDoc.save();
-  const safeName = certificate.fullName.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="NAHIMS-SW-Certificate-${safeName}.pdf"`);
-  res.end(Buffer.from(bytes));
-});
+// Certificates have been withdrawn. Old links go to the home page.
+app.all(/^\/certificates?(\/.*)?$/, (req, res) => res.redirect('/'));
 
 // ── Error handler ─────────────────────────────────────────────
 app.use((err, req, res, next) => {

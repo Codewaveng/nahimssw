@@ -1,51 +1,11 @@
-<nav class="navbar" id="navbar">
-  <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <div class="nav-logo-icon"><img src="/logo.png" width="100%" alt="NAHIMS SW Logo"></div>
-      <div>
-        <div class="nav-logo-text">NAHIMS SW</div>
-        <div class="nav-logo-sub">2026/2027 NEW DAWN Administration</div>
-      </div>
-    </a>
-    <ul class="nav-links">
-      <li><a href="/" class="<%= page === 'home' ? 'active' : '' %>">
-        <i data-feather="home"></i> Home
-      </a></li>
-      <li><a href="/executives" class="<%= page === 'executives' ? 'active' : '' %>">
-        <i data-feather="users"></i> Executives
-      </a></li>
-      <li><a href="/sports" class="<%= page === 'sports' ? 'active' : '' %>">
-        <i data-feather="award"></i> Sports
-      </a></li>
-      <li><a href="/academic" class="<%= page === 'academic' ? 'active' : '' %>">
-        <i data-feather="book-open"></i> Academic
-      </a></li>
-      <li><a href="/news" class="<%= page === 'news' ? 'active' : '' %>">
-        <i data-feather="rss"></i> News
-      </a></li>
-      <li><a href="/chapters" class="<%= page === 'chapters' ? 'active' : '' %>">
-        <i data-feather="map-pin"></i> Chapters
-      </a></li>
-      <li><a href="/register/ai-web3-launchpad" class="<%= page === 'register' ? 'active' : '' %>" style="background:rgba(239,159,39,0.2);color:#fff;font-weight:700;">
-        <i data-feather="zap"></i> Tech Event
-      </a></li>
-      <li><a href="/support" class="<%= page === 'support' ? 'active' : '' %>" style="background:rgba(239,99,99,0.22);color:#fca5a5;font-weight:700;">
-        <i data-feather="heart"></i> Support Us
-      </a></li>
-    </ul>
-    <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
-      <i data-feather="menu"></i>
-    </button>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/logo.png" alt="" width="46" height="46">NAHIMS SW</a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav"><i></i></button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <% [['chapters','Chapters'],['senate','Senate'],['executives','Leadership'],['news','News'],['academic','Study']].forEach(([k, label]) => { %><a href="/<%= k %>" <%- page === k ? 'aria-current="page"' : '' %>><%= label %></a><% }) %>
+      <a class="cert" href="/convention">Convention 2027</a>
+    </nav>
   </div>
-  <div class="mobile-nav" id="mobileNav" style="display:none;">
-    <a href="/" class="<%= page === 'home' ? 'active' : '' %>"><i data-feather="home"></i> Home</a>
-    <a href="/executives" class="<%= page === 'executives' ? 'active' : '' %>"><i data-feather="users"></i> Executives</a>
-    <a href="/sports" class="<%= page === 'sports' ? 'active' : '' %>"><i data-feather="award"></i> Sports</a>
-    <a href="/academic" class="<%= page === 'academic' ? 'active' : '' %>"><i data-feather="book-open"></i> Academic</a>
-    <a href="/news" class="<%= page === 'news' ? 'active' : '' %>"><i data-feather="rss"></i> News & Awareness</a>
-    <a href="/chapters" class="<%= page === 'chapters' ? 'active' : '' %>"><i data-feather="map-pin"></i> Chapters</a>
-    <a href="/blog" class="<%= page === 'blog' ? 'active' : '' %>"><i data-feather="edit-3"></i> Blog</a>
-    <a href="/register/ai-web3-launchpad" class="<%= page === 'register' ? 'active' : '' %>" style="font-weight:700;color:#fbbf24;"><i data-feather="zap"></i> Tech Event</a>
-    <a href="/support" class="<%= page === 'support' ? 'active' : '' %>" style="font-weight:700;color:#fca5a5;"><i data-feather="heart"></i> Support Us</a>
-  </div>
-</nav>
+</header>
+<main>

@@ -1,25 +1,27 @@
 <%- include('layout-start', {title: 'Chapters', active: 'chapters'}) %>
 <div class="admin-topbar"><h1>Chapters</h1></div>
+<p style="margin-bottom:18px;color:var(--gray);">When a chapter pays its dues, press <strong>Mark paid</strong>. It gets the verified badge on the website straight away. Add senators on the <a href="/admin/senate" style="color:var(--green);font-weight:600;">Senate</a> page.</p>
 <% if (success) { %><div class="alert alert-success"><i data-feather="check-circle"></i> <%= success %></div><% } %>
 
 <div class="admin-card">
   <div class="admin-card-header"><h3>Add Chapter</h3></div>
-  <form method="POST" action="/admin/chapters/add">
+  <form method="POST" action="/admin/chapters/add" enctype="multipart/form-data">
     <div class="form-grid">
       <div class="form-group"><label class="form-label">Chapter Name / School *</label><input type="text" name="school" class="form-input" required placeholder="University of Ibadan"></div>
       <div class="form-group"><label class="form-label">State *</label>
         <select name="state" class="form-select">
-          <% ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Edo'].forEach(s => { %><option><%= s %></option><% }); %>
+          <% ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Kwara','Edo'].forEach(s => { %><option><%= s %></option><% }); %>
         </select>
       </div>
     </div>
     <div class="form-grid">
-      <div class="form-group"><label class="form-label">President Name *</label><input type="text" name="president" class="form-input" required placeholder="Comrade Jane Doe"></div>
+      <div class="form-group"><label class="form-label">President Name</label><input type="text" name="president" class="form-input" placeholder="Comrade Jane Doe"></div>
       <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-input" placeholder="080XXXXXXXX"></div>
     </div>
     <div class="form-group"><label class="form-label">Due Status</label>
       <select name="due" class="form-select"><option>Paid</option><option>Pending</option><option>Unpaid</option></select>
     </div>
+    <div class="form-group"><label class="form-label">Logo</label><input type="file" name="logo" accept="image/*" class="form-input"></div>
     <button type="submit" class="btn btn-green btn-sm"><i data-feather="plus"></i> Add Chapter</button>
   </form>
 </div>
@@ -27,12 +29,12 @@
 <div class="admin-card">
   <div class="admin-card-header"><h3>All Chapters (<%= db.chapters.length %>)</h3></div>
   <div class="table-wrap"><table>
-    <thead><tr><th>#</th><th>Chapter / School</th><th>State</th><th>President Name</th><th>Phone</th><th>Due Paid?</th><th>Actions</th></tr></thead>
+    <thead><tr><th>#</th><th>Chapter / School</th><th>State</th><th>President Name</th><th>Phone</th><th>Due Paid?</th><th>Verified badge</th><th>Actions</th></tr></thead>
     <tbody>
       <% db.chapters.forEach((ch, i) => { %>
       <tr>
         <td><%= i+1 %></td>
-        <td><strong><%= ch.school %></strong></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><% const L = logos[String(ch._id)].logo; if (L) { %><img src="<%= L %>" alt="" loading="lazy" style="width:36px;height:36px;object-fit:contain;flex:none;"><% } %><strong><%= ch.school %></strong></div></td>
         <td><%= ch.state %></td>
         <td><%= ch.president %></td>
         <td style="font-size:13px;"><%= ch.phone %></td>
@@ -42,24 +44,26 @@
             <%= ch.due === 'Paid' ? 'Yes – Paid' : ch.due === 'Pending' ? 'Pending' : 'No – Unpaid' %>
           </span>
         </td>
+        <td><form method="POST" action="/admin/chapters/<%= ch._id %>/due"><input type="hidden" name="due" value="<%= ch.due === 'Paid' ? 'Unpaid' : 'Paid' %>">
+          <button class="btn btn-xs <%= ch.due === 'Paid' ? '' : 'btn-green' %>" style="white-space:nowrap;"><% if (ch.due === 'Paid') { %>Remove badge<% } else { %><i data-feather="check"></i> Mark paid<% } %></button></form></td>
         <td><div class="admin-table-actions">
-          <button onclick="document.getElementById('editCh<%= ch._id %>').style.display='block'" class="btn btn-green btn-xs"><i data-feather="edit-2"></i></button>
+          <button onclick="document.getElementById('editCh<%= ch._id %>').style.display='table-row'" class="btn btn-green btn-xs"><i data-feather="edit-2"></i></button>
           <form method="POST" action="/admin/chapters/delete/<%= ch._id %>" data-confirm="Delete this chapter?">
             <button class="btn btn-xs" style="background:#FEF2F2;color:#dc2626;border:1px solid #fecaca;"><i data-feather="trash-2"></i></button>
           </form>
         </div></td>
       </tr>
       <tr id="editCh<%= ch._id %>" style="display:none;background:var(--green-light);">
-        <td colspan="7" style="padding:16px;">
-          <form method="POST" action="/admin/chapters/update/<%= ch._id %>">
+        <td colspan="8" style="padding:16px;">
+          <form method="POST" action="/admin/chapters/update/<%= ch._id %>" enctype="multipart/form-data">
             <div class="form-grid-3">
               <input type="text" name="school" class="form-input" value="<%= ch.school %>" placeholder="School" required>
               <select name="state" class="form-select">
-                <% ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Edo'].forEach(s => { %>
+                <% ['Oyo','Osun','Ogun','Lagos','Ondo','Ekiti','Kwara','Edo'].forEach(s => { %>
                   <option <%= ch.state === s ? 'selected' : '' %>><%= s %></option>
                 <% }); %>
               </select>
-              <input type="text" name="president" class="form-input" value="<%= ch.president %>" placeholder="President Name" required>
+              <input type="text" name="president" class="form-input" value="<%= ch.president %>" placeholder="President Name">
             </div>
             <div class="form-grid" style="margin-top:10px;">
               <input type="text" name="phone" class="form-input" value="<%= ch.phone %>" placeholder="Phone">
@@ -69,6 +73,7 @@
                 <% }); %>
               </select>
             </div>
+            <div class="form-group" style="margin-top:10px;"><label class="form-label">New logo (leave empty to keep the current one)</label><input type="file" name="logo" accept="image/*" class="form-input"></div>
             <div style="display:flex;gap:10px;margin-top:10px;">
               <button type="submit" class="btn btn-green btn-sm"><i data-feather="save"></i> Save</button>
               <button type="button" onclick="document.getElementById('editCh<%= ch._id %>').style.display='none'" class="btn btn-sm" style="background:var(--gray-mid);">Cancel</button>

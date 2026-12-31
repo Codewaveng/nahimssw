@@ -1,312 +1,85 @@
-<%- include('partials/head', {title: 'Home'}) %>
+<%- include('partials/head', {title: ''}) %>
 <%- include('partials/navbar') %>
-<%- include('partials/ticker') %>
 
-<!-- ═══════════ ADMINISTRATION BANNER ═══════════ -->
-<div class="admin-banner">
-  <div class="admin-banner-inner">
-    <div class="admin-banner-dot"></div>
-    <span>From the Office of the <strong>2026/2027 NEW DAWN Administration</strong> 
-    <div class="admin-banner-dot"></div>
-  </div>
-</div>
-
-<!-- ═══════════ HERO ═══════════ -->
+<% const ring = chapters.filter((c, i) => c.logo && chapters.findIndex(x => x.logo === c.logo) === i), inner = ring.slice(0, 7), outer = ring.slice(7, 19); const at = (i, n, r) => { const a = i / n * 2 * Math.PI - Math.PI / 2; return `--x:${(50 + r * Math.cos(a)).toFixed(2)}%;--y:${(50 + r * Math.sin(a)).toFixed(2)}%`; }; %>
 <section class="hero">
-  <div class="hero-bg-shapes">
-    <div class="shape"></div><div class="shape"></div><div class="shape"></div>
-  </div>
-  <div class="hero-inner">
-    <div class="hero-badge">
-      <i data-feather="map-pin"></i>
-      Southwest Zone — Zone D
+  <div class="wrap">
+    <div>
+      <h1>Every health information student in the Southwest, together.</h1>
+      <p class="lead">NAHIMS SW joins <%= chapters.length %> school chapters across <%= states.length %> states for study, events, sports and a shared voice.</p>
+      <div class="acts">
+        <a class="btn" href="/chapters">Find your chapter</a>
+        <button class="btn quiet" id="anthem" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Play the HIM anthem</span></button>
+      </div>
+      <div class="facts"><div><b><%= chapters.length %></b>chapters</div><div><b><%= states.length %></b>states</div><% if ((site.stats || {}).members) { %><div><b><%= site.stats.members %></b>students</div><% } %></div>
     </div>
-    <h1>
-      National Association of<br>
-      <span class="hero-accent">Health Information</span><br>
-      Management Students
-    </h1>
-    <p class="hero-sub">
-      Uniting HIM students across the Southwest Zone — advancing academics,
-      sports, professional development, and community impact under the
-      2026/2027 NEW DAWN Administration.
-    </p>
-
-    <!-- ANTHEM PLAYER -->
-    <div class="anthem-player">
-      <div class="anthem-icon">
-        <i data-feather="music" style="width:18px;height:18px;"></i>
-      </div>
-      <div class="anthem-info">
-        <div class="anthem-title">HIM Anthem</div>
-        <div class="anthem-sub">Health Information Management Anthem</div>
-      </div>
-      <audio id="anthemAudio" src="/audio/him.mp3" preload="none"></audio>
-      <button class="anthem-play-btn" id="anthemPlayBtn" onclick="toggleAnthem()">
-        <i data-feather="play" id="anthemPlayIcon" style="width:18px;height:18px;"></i>
-      </button>
-      <div class="anthem-progress">
-        <div class="anthem-bar" id="anthemBar"></div>
-      </div>
-    </div>
-
-    <div class="hero-btns">
-      <a href="/chapters" class="btn btn-primary">
-        <i data-feather="map-pin"></i> View Chapters
-      </a>
-      <a href="/academic" class="btn btn-white">
-        <i data-feather="book-open"></i> Learning Resources
-      </a>
-      <a href="/certificate" class="btn btn-outline">
-        <i data-feather="award"></i> POGIL Certificate
-      </a>
-      <a href="/certificate/royal-institute" class="btn btn-outline">
-        <i data-feather="award"></i> Royal Institute of Health Technology Certificate
-      </a>
-      <a href="/certificate/de-potter" class="btn btn-outline">
-        <i data-feather="award"></i> De Potter College of Health Technology Certificate
-      </a>
-      <a href="/certificate/oauthc" class="btn btn-outline">
-        <i data-feather="award"></i> OAUTHC Certificate
-      </a>
+    <div class="orbit">
+      <div class="ring" style="--d:14.5%"><% outer.forEach((c, i) => { %><a href="/chapters/<%= c.slug %>" title="<%= c.school %>" aria-label="<%= c.school %>" style="<%= at(i, outer.length, 43) %>"><%- include('partials/crest', { c }) %></a><% }) %></div>
+      <div class="ring in" style="--d:13%"><% inner.forEach((c, i) => { %><a href="/chapters/<%= c.slug %>" title="<%= c.school %>" aria-label="<%= c.school %>" style="<%= at(i, inner.length, 27) %>"><%- include('partials/crest', { c }) %></a><% }) %></div>
+      <div class="seal"><img src="/logo.png" alt="NAHIMS Southwest seal" width="180" height="180"></div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ STATS BAR ═══════════ -->
-<div class="stats-bar">
-  <div class="stats-bar-inner">
-    <div class="stat-item animate-on-scroll">
-      <div class="stat-num" data-count="<%= (site.stats||{}).chapters||0 %>"><%= (site.stats||{}).chapters||0 %></div>
-      <div class="stat-lbl">Chapters</div>
-    </div>
-    <div class="stat-item animate-on-scroll">
-      <div class="stat-num" style="font-size:26px;"><%= (site.stats||{}).members||'' %></div>
-      <div class="stat-lbl">Student Members</div>
-    </div>
-    <div class="stat-item animate-on-scroll">
-      <div class="stat-num" data-count="<%= (site.stats||{}).states||0 %>"><%= (site.stats||{}).states||0 %></div>
-      <div class="stat-lbl">States Represented</div>
-    </div>
-    <div class="stat-item animate-on-scroll">
-      <div class="stat-num" data-count="<%= (site.stats||{}).years||0 %>"><%= (site.stats||{}).years||0 %></div>
-      <div class="stat-lbl">Years of Excellence</div>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Our chapters</h2><p class="lead">Pick your school to see its chapter page. <%- include('partials/tick') %> means the chapter has paid its dues.</p></div><a class="more" href="/chapters">Search all chapters</a></div>
+    <% states.forEach(([name, list]) => { %>
+    <div class="state"><h3><%= name %><small><%= list.length %> chapter<%= list.length > 1 ? 's' : '' %></small></h3>
+      <div class="chips"><% list.forEach(c => { %><a class="chip" href="/chapters/<%= c.slug %>" title="<%= c.school %>"><%- include('partials/crest', { c }) %><%= c.short %><% if (c.verified) { %><%- include('partials/tick') %><% } %></a><% }) %></div></div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="cook band">
+  <div class="wrap">
+    <div><h2>Convention 2027</h2><p class="soon">Coming soon</p><p class="lead">We are cooking something crazy. Come and peep inside the pot.</p><a class="btn light" href="/convention">Open the kitchen</a></div>
+    <%- include('partials/pot') %>
+  </div>
+</section>
+
+<% const seated = chapters.flatMap(c => c.senators.map(s => ({ s, c }))); if (seated.length) { %>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>The Senate</h2><p class="lead">Senators speak for their chapters in the zone.</p></div><a class="more" href="/senate">See all senators</a></div>
+    <div class="people"><% seated.slice(0, 5).forEach(({ s, c }) => { %><%- include('partials/seat', { s, c }) %><% }) %></div>
+  </div>
+</section>
+<% } %>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>New Dawn leadership</h2><p class="lead">The 2026/2027 team running the zone.</p></div><a class="more" href="/executives">Meet the full team</a></div>
+    <div class="people three"><% executives.forEach(p => { %><%- include('partials/person', { p }) %><% }) %></div>
+  </div>
+</section>
+
+<% if (latestNews.length) { const [first, ...others] = latestNews; %>
+<section class="sec wash">
+  <div class="wrap">
+    <div class="sec-head"><h2>Latest news</h2><a class="more" href="/news">All news</a></div>
+    <div class="news">
+      <a class="big" href="/news/<%= first.slug %>"><div class="shot"><% if (first.image) { %><img src="<%= first.image %>" alt="" loading="lazy"><% } %></div><p class="when"><%= fmtDate(first.date) %></p><h3><%= first.title %></h3><p><%= first.excerpt %></p></a>
+      <div class="list"><% others.forEach(n => { %><a class="item" href="/news/<%= n.slug %>"><div class="shot"><% if (n.image) { %><img src="<%= n.image %>" alt="" loading="lazy"><% } %></div><div><p class="when"><%= fmtDate(n.date) %></p><h3><%= n.title %></h3></div></a><% }) %></div>
     </div>
   </div>
-</div>
+</section>
+<% } %>
 
-<!-- ═══════════ EXECUTIVES (TOP 3) ═══════════ -->
-<div class="section-bg" style="padding: 80px 0;">
-  <div class="section">
-    <div class="section-header animate-on-scroll">
-      <div class="section-tag"><i data-feather="users"></i> Leadership</div>
-      <h2>2026/2027 NEW DAWN Administration</h2>
-      <p>The 2026/2027 NEW DAWN Administration executive team driving NAHIMS SW forward</p>
-    </div>
-    <div class="execs-grid execs-top3">
-      <% executives.forEach((exec, i) => { %>
-      <% const isPresident = exec.position.toLowerCase().includes('president') && !exec.position.toLowerCase().includes('vice') && !exec.position.toLowerCase().includes('past'); %>
-      <div class="exec-card <%= isPresident ? 'is-president' : '' %> animate-on-scroll" style="animation-delay: <%= i * 80 %>ms">
-        <div class="exec-card-header">
-          <div class="exec-avatar" style="background:<%= exec.color %>;">
-            <% if (exec.image) { %>
-              <img src="<%= exec.image %>" alt="<%= exec.name %>" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none"><%= exec.initials %></span>
-            <% } else { %>
-              <span><%= exec.initials %></span>
-            <% } %>
-          </div>
-        </div>
-        <div class="exec-card-body">
-          <% if (isPresident) { %><div class="exec-president-badge"><i data-feather="star" style="width:9px;height:9px;"></i> Zonal President</div><% } %>
-          <div class="exec-name"><%= exec.name %></div>
-          <div class="exec-pos"><%= exec.position %></div>
-          <div class="exec-school"><i data-feather="map-pin" style="width:10px;height:10px;"></i> <%= exec.school %></div>
-        </div>
-      </div>
-      <% }); %>
-    </div>
-    <div style="text-align:center;margin-top:36px;">
-      <a href="/executives" class="btn btn-green animate-on-scroll">
-        <i data-feather="users"></i> See All Executives & Appointees
-      </a>
-    </div>
+<% if (events.length) { %>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><h2>Where we have been</h2></div>
+    <div class="photos"><% events.forEach(e => { %><a class="photo" href="/events/<%= e.slug %>"><img src="<%= e.image %>" alt="" loading="lazy"><div><h3><%= e.title %></h3><p><%= [fmtDate(e.date, 'short'), e.location].filter(Boolean).join(', ') %></p></div></a><% }) %></div>
   </div>
-</div>
+</section>
+<% } %>
 
-<!-- ═══════════ SIGNATURE EVENTS ═══════════ -->
-<div style="background: var(--gray-light); padding: 80px 0;">
-  <div class="section">
-    <div class="section-header animate-on-scroll">
-      <div class="section-tag"><i data-feather="star"></i> Signature Events</div>
-      <h2>Our Most Impactful Events</h2>
-      <p>Initiatives, summits, and programmes that define the NAHIMS SW legacy</p>
-    </div>
-
-    <% const convention = featuredEvents.find(e => e.category === 'Convention'); %>
-    <% if (convention) { %>
-    <a href="/events/<%= convention.slug %>" style="display:block;text-decoration:none;color:inherit;">
-      <div class="event-card-featured animate-on-scroll">
-        <div class="event-img">
-          <% if (convention.image) { %>
-            <img src="<%= convention.image %>" alt="<%= convention.title %>">
-          <% } else { %>
-            <div class="event-img-placeholder">
-              <i data-feather="flag" style="width:64px;height:64px;opacity:0.25;color:var(--green);"></i>
-            </div>
-          <% } %>
-          <span class="event-cat-badge"><i data-feather="flag" style="display:inline;width:11px;height:11px;"></i> Convention</span>
-        </div>
-        <div class="event-body">
-          <div class="convention-badge"><i data-feather="award"></i> Historic Event</div>
-          <div class="event-organizer"><i data-feather="user"></i> <%= convention.organizer %> &middot; <%= convention.organizerRole %></div>
-          <h3><%= convention.title %></h3>
-          <p><%= convention.description %></p>
-          <div class="event-meta">
-            <div class="event-meta-item"><i data-feather="calendar"></i> <%= new Date(convention.date).toLocaleDateString('en-NG', {year:'numeric',month:'long',day:'numeric'}) %></div>
-            <div class="event-meta-item"><i data-feather="map-pin"></i> <%= convention.location %></div>
-          </div>
-          <div class="event-footer" style="padding-top:20px;border-top:1px solid var(--border);margin-top:20px;">
-            <span class="btn btn-green btn-sm"><i data-feather="arrow-right"></i> Read Full Story</span>
-          </div>
-        </div>
-      </div>
-    </a>
-    <% } %>
-
-    <div class="cards-grid" style="margin-top: 28px;">
-      <% featuredEvents.filter(e => !convention || e._id.toString() !== convention._id.toString()).forEach((event, i) => { %>
-      <div class="event-card animate-on-scroll" style="animation-delay: <%= i * 100 %>ms">
-        <div class="event-img">
-          <% if (event.image) { %>
-            <img src="<%= event.image %>" alt="<%= event.title %>">
-          <% } else { %>
-            <div class="event-img-placeholder">
-              <i data-feather="cpu" style="width:52px;height:52px;opacity:0.25;color:var(--green);"></i>
-            </div>
-          <% } %>
-          <span class="event-cat-badge"><%= event.category %></span>
-        </div>
-        <div class="event-body">
-          <div class="event-organizer"><i data-feather="user"></i> <%= event.organizer %></div>
-          <h3><%= event.title %></h3>
-          <p><%= (event.description || '').substring(0, 160) %></p>
-          <div class="event-meta">
-            <div class="event-meta-item"><i data-feather="calendar"></i> <%= new Date(event.date).toLocaleDateString('en-NG', {year:'numeric',month:'short',day:'numeric'}) %></div>
-            <div class="event-meta-item"><i data-feather="map-pin"></i> <%= event.location %></div>
-          </div>
-        </div>
-        <div class="event-footer">
-          <a href="/events/<%= event.slug %>" class="btn btn-green btn-sm"><i data-feather="arrow-right"></i> Read More</a>
-        </div>
-      </div>
-      <% }); %>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════ LATEST NEWS ═══════════ -->
-<div class="section-bg" style="padding: 80px 0;">
-  <div class="section">
-    <div class="section-header animate-on-scroll">
-      <div class="section-tag"><i data-feather="rss"></i> Latest</div>
-      <h2>News &amp; Announcements</h2>
-      <p>Stay informed with the latest from NAHIMS SW</p>
-    </div>
-    <div class="news-grid">
-      <% latestNews.forEach((article, i) => { %>
-      <div class="news-card animate-on-scroll" style="animation-delay: <%= i * 100 %>ms">
-        <div class="news-img">
-          <% if (article.image) { %>
-            <img src="<%= article.image %>" alt="<%= article.title %>">
-          <% } else { %>
-            <div class="news-img-placeholder"><i data-feather="file-text"></i></div>
-          <% } %>
-        </div>
-        <div class="news-body">
-          <span class="card-tag"><%= article.category %></span>
-          <h3><%= article.title %></h3>
-          <p><%= article.excerpt %></p>
-          <div class="news-meta">
-            <i data-feather="calendar"></i>
-            <%= new Date(article.date).toLocaleDateString('en-NG', {year:'numeric',month:'long',day:'numeric'}) %>
-            &middot; <%= article.author %>
-          </div>
-        </div>
-        <div class="card-footer">
-          <span style="display:flex;align-items:center;gap:5px;"><i data-feather="clock" style="width:13px;height:13px;"></i> <%= article.date %></span>
-          <a href="/news/<%= article.slug %>">Read more <i data-feather="arrow-right"></i></a>
-        </div>
-      </div>
-      <% }); %>
-    </div>
-    <div style="text-align:center;margin-top:36px;">
-      <a href="/news" class="btn btn-green animate-on-scroll"><i data-feather="rss"></i> View All News</a>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════ HEALTH AWARENESS ═══════════ -->
-<div class="awareness-strip" style="background: var(--gray-light);">
-  <div class="awareness-strip-inner">
-    <div class="section-header animate-on-scroll">
-      <div class="section-tag"><i data-feather="heart"></i> Health Education</div>
-      <h2>Health Awareness</h2>
-      <p>As HIM students, we lead health education in our communities</p>
-    </div>
-    <div class="awareness-cards">
-      <div class="awareness-card aw-green animate-on-scroll">
-        <i data-feather="activity"></i>
-        <h3>Know Your Blood Group</h3>
-        <p>Understanding your blood group is critical in emergencies. Visit any hospital or clinic for a free blood group test.</p>
-        <a href="/news" class="aw-link"><i data-feather="arrow-right"></i> Learn more</a>
-      </div>
-      <div class="awareness-card aw-blue animate-on-scroll">
-        <i data-feather="smile"></i>
-        <h3>Mental Health Matters</h3>
-        <p>Student life can be stressful. Talk to someone. NAHIMS SW supports mental wellness in all our chapters.</p>
-        <a href="/news" class="aw-link"><i data-feather="arrow-right"></i> Resources</a>
-      </div>
-      <div class="awareness-card aw-red animate-on-scroll">
-        <i data-feather="shield"></i>
-        <h3>Malaria Prevention</h3>
-        <p>Use insecticide-treated nets. Seek treatment early. Malaria is preventable — spread awareness in your community.</p>
-        <a href="/news" class="aw-link"><i data-feather="arrow-right"></i> Share this</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════ QUICK ACCESS ═══════════ -->
-<div class="section-bg" style="padding: 80px 0;">
-  <div class="section">
-    <div class="section-header animate-on-scroll">
-      <div class="section-tag"><i data-feather="grid"></i> Quick Access</div>
-      <h2>What Are You Looking For?</h2>
-    </div>
-    <div class="quick-links-grid">
-      <a href="/executives" class="quick-link ql-gold animate-on-scroll" style="text-decoration:none;">
-        <i data-feather="users"></i>
-        <div class="quick-link-title">Executives</div>
-        <div class="quick-link-sub">Meet the NEW DAWN team</div>
-      </a>
-      <a href="/sports" class="quick-link ql-green animate-on-scroll" style="text-decoration:none;">
-        <i data-feather="award"></i>
-        <div class="quick-link-title">Sports</div>
-        <div class="quick-link-sub">League table, fixtures, live scores</div>
-      </a>
-      <a href="/academic" class="quick-link ql-blue animate-on-scroll" style="text-decoration:none;">
-        <i data-feather="book-open"></i>
-        <div class="quick-link-title">Academic</div>
-        <div class="quick-link-sub">Materials, videos, events</div>
-      </a>
-      <a href="/chapters" class="quick-link ql-purple animate-on-scroll" style="text-decoration:none;">
-        <i data-feather="map-pin"></i>
-        <div class="quick-link-title">Chapters</div>
-        <div class="quick-link-sub">Directory & dues status</div>
-      </a>
-    </div>
-  </div>
-</div>
+<section class="sec">
+  <div class="wrap"><div class="join">
+    <div><h2>Never miss an update</h2><p class="lead">Notices, events and opportunities go out on NAHIMS SW WhatsApp TV first.</p></div>
+    <a class="btn" href="<%= site.whatsapp || 'https://wa.me/2349011788346' %>" target="_blank" rel="noopener">Join on WhatsApp</a>
+  </div></div>
+</section>
 
 <%- include('partials/footer') %>

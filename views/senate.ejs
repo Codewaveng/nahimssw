@@ -1,0 +1,10 @@
+<%- include('partials/head', {title: 'Senate'}) %>
+<%- include('partials/navbar') %>
+
+<div class="wrap page-head"><h1>The Senate</h1><p class="lead">Senators speak for their chapters in the zone.</p></div>
+<div class="wrap body">
+  <% if (seats.length) { %><div class="people"><% seats.forEach(({ s, c }) => { %><%- include('partials/seat', { s, c }) %><% }) %></div>
+  <% } else { %><div class="none"><h2>Senators will be announced soon</h2><p>Check back here, or find your school on the <a class="more" href="/chapters">chapters page</a>.</p></div><% } %>
+</div>
+
+<%- include('partials/footer') %>

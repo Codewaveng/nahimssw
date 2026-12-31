@@ -1,0 +1,1 @@
+<div class="person"><div class="face"><%= p.initials %><% if (p.image) { %><img src="<%= p.image %>" alt="<%= nice(p.name) %>" loading="lazy" onerror="this.remove()"><% } %></div><h3><%= nice(p.name) %></h3><p class="role"><%= p.position %></p><p><%= p.school %></p></div>

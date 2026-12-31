@@ -127,6 +127,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // ── Shrink big photos before upload (the live server accepts about 4MB) ──
+  document.querySelectorAll('input[type="file"]').forEach(input => {
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024) return;
+      const button = input.form && input.form.querySelector('button');
+      if (button) button.disabled = true;
+      try {
+        const bmp = await createImageBitmap(file);
+        const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        const blob = await new Promise(done => c.toBlob(done, 'image/webp', 0.86));
+        if (blob && blob.size < file.size) {
+          const dt = new DataTransfer();
+          dt.items.add(new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: blob.type }));
+          input.files = dt.files;
+        }
+      } catch (e) { /* keep the original file */ }
+      if (button) button.disabled = false;
+    });
+  });
+
   // ── Confirm delete ──
   document.querySelectorAll('form[data-confirm]').forEach(form => {
     form.addEventListener('submit', e => {

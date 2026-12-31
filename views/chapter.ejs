@@ -1,0 +1,16 @@
+<%- include('partials/head', {title: chapter.short + ' chapter'}) %>
+<%- include('partials/navbar') %>
+
+<div class="wrap page-head"><a class="back" href="/chapters">All chapters</a>
+  <div class="chap"><%- include('partials/crest', { c: chapter }) %><div><h1><%= chapter.short %><% if (chapter.verified) { %><%- include('partials/tick') %><% } %></h1><p class="lead"><%= chapter.school %>, <%= chapter.state %> State</p><% if (chapter.verified) { %><p class="paid"><%- include('partials/tick') %><span><b>Verified.</b> This chapter has paid its dues to the zone.</span></p><% } %></div></div>
+</div>
+<div class="wrap body">
+  <% if (chapter.president) { %><section class="group"><h2>Chapter president</h2><h3><%= nice(chapter.president) %></h3></section><% } %>
+  <section class="group"><h2><%= chapter.senators.length === 1 ? 'Senator' : 'Senators' %></h2>
+    <% if (chapter.senators.length) { %><div class="people"><% chapter.senators.forEach(s => { %><%- include('partials/person', { p: { name: s.name, image: s.photo, initials: nice(s.name).split(' ').map(w => w[0]).join('').slice(0, 2), position: 'Senator', school: chapter.short + ' chapter' } }) %><% }) %></div>
+    <% } else { %><p class="lead">This chapter's senators have not been announced yet.</p><% } %>
+  </section>
+  <% if (nearby.length) { %><section class="group"><h2>Other chapters in <%= chapter.state %></h2><div class="chips"><% nearby.forEach(c => { %><a class="chip" href="/chapters/<%= c.slug %>" title="<%= c.school %>"><%- include('partials/crest', { c }) %><%= c.short %><% if (c.verified) { %><%- include('partials/tick') %><% } %></a><% }) %></div></section><% } %>
+</div>
+
+<%- include('partials/footer') %>

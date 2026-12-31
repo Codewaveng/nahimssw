@@ -79,7 +79,17 @@ const ChapterSchema = new Schema({
   state:     String,
   president: String,
   phone:     String,
-  due:       { type: String, enum: ['Paid', 'Pending', 'Unpaid'], default: 'Unpaid' }
+  due:       { type: String, enum: ['Paid', 'Pending', 'Unpaid'], default: 'Unpaid' },
+  logo:      { type: String, default: '' },
+  senators:  [{ name: { type: String, required: true }, photo: { type: String, default: '' } }]
+});
+
+// ── Uploaded files ────────────────────────────────────────────
+// Kept in the database: the live server's disk is read-only, so files saved there are lost.
+const MediaSchema = new Schema({
+  type:      { type: String, required: true },
+  data:      { type: Buffer, required: true },
+  createdAt: { type: Date, default: Date.now }
 });
 
 // ── Material ──────────────────────────────────────────────────
@@ -177,6 +187,7 @@ module.exports = {
   Event:        mongoose.model('Event',        EventSchema),
   News:         mongoose.model('News',         NewsSchema),
   Chapter:      mongoose.model('Chapter',      ChapterSchema),
+  Media:        mongoose.model('Media',        MediaSchema),
   Material:     mongoose.model('Material',     MaterialSchema),
   VideoLecture: mongoose.model('VideoLecture', VideoLectureSchema),
   Sports:       mongoose.model('Sports',       SportsSchema),
